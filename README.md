@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## College Management System
 
-## Getting Started
+A full-stack starter for a role-based college portal built with Next.js App Router, MongoDB, and Mongoose. Students, teachers, and admins share a single login page. After authentication the app enforces RBAC so every role can only access the correct resources, while admins gain user-management tools.
 
-First, run the development server:
+### Tech stack
+- Next.js 16 (App Router, server components)
+- Mongoose + MongoDB Atlas/local
+- NextAuth Credentials Provider (JWT sessions)
+- MUI 7 for UI components
+- SWR for client-side data fetching
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
+- 🔐 Authentication via institutional email + password
+- 🎯 Role-based authorization (student, teacher, admin)
+- 👋 Personalized dashboard that surfaces the user’s profile
+- 🛎️ Admin-only CRUD UI for managing portal accounts
+- 🧱 Reusable Mongo connection helper, validators, and theme
+- 📄 First-admin bootstrap: the first created user is promoted to admin automatically
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Create environment variables**
+   Create `.env.local` in the project root and provide:
+   ```bash
+   MONGODB_URI="mongodb+srv://<user>:<pass>@cluster/db"
+   NEXTAUTH_SECRET="generate-a-long-random-string"
+   ```
 
-## Learn More
+3. **Seed an initial admin**
+   - With the API: send `POST /api/users` with `{ name, email, password, role: "admin" }`. When the collection is empty, this request is allowed without a session and the role is forced to `admin`.
+   - Or temporarily set `ALLOW_OPEN_SIGNUP=true` and restart the server (optional extension point).
 
-To learn more about Next.js, take a look at the following resources:
+4. **Run the dev server**
+   ```bash
+   npm run dev
+   ```
+   Visit `http://localhost:3000`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## App structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Path | Purpose |
+| --- | --- |
+| `lib/db.ts` | Cached Mongo connection helper |
+| `lib/auth.ts` | NextAuth credential provider config |
+| `app/api/auth/[...nextauth]` | Auth routes handled by NextAuth |
+| `app/api/users` | Admin-only CRUD for users |
+| `app/api/profile` | Fetches the current user profile |
+| `components/` | Login form, admin panel, providers, etc. |
+| `app/dashboard` | Authenticated landing page |
+| `app/admin/users` | Admin user management UI |
 
-## Deploy on Vercel
+## Authentication & RBAC flow
+1. Users sign in on `/` (login page). If already authenticated, they are redirected to `/dashboard`.
+2. `NextAuth` issues a JWT session that embeds the role claim. Server components read it via `getServerSession`.
+3. Each protected route checks the role before rendering:
+   - `/dashboard`: any authenticated role
+   - `/admin/users`: admin only, otherwise redirects to `/dashboard`.
+4. API routes repeat authorization checks to guard server data as well.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Testing the flows
+- **Login:** After creating users, use their email/password on `/`.
+- **Student/Teacher view:** They can only access the dashboard and profile API.
+- **Admin view:** They also see the “Manage users” CTA, can open `/admin/users`, create/update/delete users, and the UI keeps the list live via SWR.
+- **Sign-out:** Available on dashboard and admin pages.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Future extensions
+- Timetable, attendance, grading modules
+- Notifications or email invites when admins create new users
+- Audit logs for user actions
+- Password reset & MFA
+
+Feel free to build additional modules on top of this foundation. The RBAC pipeline and API layout were designed to stay stable as you add more features. Open an issue or PR if you extend it!***
